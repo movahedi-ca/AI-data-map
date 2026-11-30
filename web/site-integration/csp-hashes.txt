@@ -10,15 +10,15 @@ sha256-vm5WC2TAPJklLu3A4ZienlHkTZ8ZHnZVyb8BG/n1dsg=  # s1/executor/vendor/ort/or
 sha256-UH8oMV+FEY/Af7gLvKk+LL57RUh4h3iOxVX5hTuBjYg=  # s1/executor/js/s1tokenize.js
 sha256-dipgQ4HJqwfL6w6z4noeXdGod91YFHcThbfSiiM4zZE=  # s1/executor/js/s1util.js
 sha256-WDcKLFqMXYePZny93aSnN33yB3pOH29akuCxgUF1sKk=  # s1/executor/js/menu.js
-sha256-v0M1SjKO14V+Pi71qtNea6L6EP1bn+A8PKC+hNrPs2k=  # s1/executor/js/apply.js
-sha256-rnDD5rcHUMEqFZlpZnh5skWsCzfOttDW0OSGzuJsMFQ=  # s1/executor/js/narrate.js
+sha256-qNXwK7c/QMpI+ZhEmY1SPIqTVprO6uoztbM58jLZfEU=  # s1/executor/js/apply.js
+sha256-vVT2tk2SQTsHg7p5M1RsJDnsTe48aE/qcxmn0d+eo8w=  # s1/executor/js/narrate.js
 sha256-q25PX1XFRR7dDqQJUtbn0tZPywZHMXQ7E2+RZZrLPwA=  # s1/executor/js/templates.js
 sha256-YW1wDqVvwTJq0+r/YLcrYte2jV0BB0ORl9dFry1YyRY=  # s1/executor/js/review.js
 sha256-3vTbuOVp+JZOq3pMw7ipFQbGZ4yvdXcaBOTldJbWn78=  # s1/executor/js/exporter.js
-sha256-+dKqes4jZ92x0zgsTvHoPFkREYYmZkG1zTwLWkuatrI=  # s1/executor/js/i18n.js
-sha256-Dqgcpi258+hg4HogfbuLql3oQDtdVijHUnU+l5FphF0=  # s1/executor/js/executor.js
-sha256-PiIMfGMvgHlfVQy5hkHe6Ig4TDCmy2kqxvBTyMDXGcI=  # s1/executor/js/ui.js
-sha256-Eaf71gdHhB0n0ehHdenD3/IdpugJvXz6x/eJs8HpjRQ=  # s1/chatbot/js/chatbot.js
+sha256-SS12QOrfGxRVJ6zTMiu4rQ8CFcC+0dwbcgDDKWyK6Qk=  # s1/executor/js/i18n.js
+sha256-i+158bc8ECStbfmWThKXjnJnfH9p7YCW0h6rXiFIKXQ=  # s1/executor/js/executor.js
+sha256-HkzmyEyUOft3r/OhA06mG8ZjdlQ1WEQuVeUTFkg6Um4=  # s1/executor/js/ui.js
+sha256-5zpi8Ovy6klW3RrGO/CgHm01F+8D1H5lPhokdQ4hT5Y=  # s1/chatbot/js/chatbot.js
 
 # --- inline scripts (hash the final built page bytes at deploy) ---
 # The S1 init block added by patches/0002-executor-wiring.patch. Hash below

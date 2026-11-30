@@ -95,12 +95,12 @@ function sheetRows(xml, name) {
 /* structure: well-formed XML, required sheets                          */
 /* ------------------------------------------------------------------ */
 
-t("output is well-formed SpreadsheetML with the four required sheets", () => {
+t("output is well-formed SpreadsheetML with the six required sheets", () => {
   const xml = exporter.buildDraftWorkbook(STATE, CHECKLIST, CONFIRMATIONS, "en");
   ok(xml.startsWith("\uFEFF"), "BOM first");
   ok(xml.includes('<?xml version="1.0" encoding="UTF-8"?>'), "XML declaration present");
   ok(xml.includes('xmlns="urn:schemas-microsoft-com:office:spreadsheet"'), "SpreadsheetML namespace present");
-  deq(sheetNames(xml), ["Nodes", "Connections", "Review", "Confirmations"], "sheet order and names");
+  deq(sheetNames(xml), ["Nodes", "Connections", "Cover", "Review", "Details", "Confirmations"], "sheet order and names");
   const count = (tag) => (xml.match(new RegExp("<" + tag + "\\b", "g")) || []).length;
   const countClose = (tag) => (xml.match(new RegExp("</" + tag + ">", "g")) || []).length;
   eq(count("Worksheet"), countClose("Worksheet"), "worksheets balanced");
@@ -115,7 +115,7 @@ t("output is well-formed SpreadsheetML with the four required sheets", () => {
 
 t("FR output carries the FR sheet names", () => {
   const xml = exporter.buildDraftWorkbook(STATE, CHECKLIST, CONFIRMATIONS, "fr");
-  deq(sheetNames(xml), ["Nœuds", "Liens", "Révision", "Confirmations"], "FR sheet names");
+  deq(sheetNames(xml), ["Nœuds", "Liens", "Couverture", "Révision", "Détails", "Confirmations"], "FR sheet names");
   ok(!/\u2014/.test(xml), "no em dashes in the FR output");
 });
 
@@ -205,14 +205,14 @@ t("empty confirmations still emit the sheet with headers", () => {
 t("every sheet carries draft-for-review labeling (Connections keeps the frozen Phase 1 shape)", () => {
   const xml = exporter.buildDraftWorkbook(STATE, CHECKLIST, CONFIRMATIONS, "en");
   const banner = exporter.draftBanner("en");
-  for (const name of ["Nodes", "Review", "Confirmations"]) {
+  for (const name of ["Nodes", "Cover", "Review", "Details", "Confirmations"]) {
     eq(sheetRows(xml, name)[0][0], banner, name + " carries the banner");
   }
   // The Connections sheet keeps the frozen Phase 1 row shape (header first)
   // so the column mapper still sees it with confidence 1.0.
   deq(sheetRows(xml, "Connections")[0], ["From", "To", "Category"], "Connections header is row 0");
   const occurrences = xml.split(banner).length - 1;
-  eq(occurrences, 3, "banner appears once on Nodes, Review, and Confirmations");
+  eq(occurrences, 5, "banner appears once on Nodes, Cover, Review, Details, and Confirmations");
   const fr = exporter.buildDraftWorkbook(STATE, CHECKLIST, CONFIRMATIONS, "fr");
   ok(fr.includes("BROUILLON À RÉVISER"), "FR banner text present");
   ok(!/DRAFT FOR REVIEW/.test(fr), "no EN banner leaks into the FR workbook");
@@ -255,7 +255,7 @@ t("with DMEngine present, inventory sheets come from the Phase 1 builder", () =>
   global.window = { DMEngine: { buildSpreadsheetML } };
   try {
     const xml = exporter.buildDraftWorkbook(STATE, CHECKLIST, CONFIRMATIONS, "en");
-    deq(sheetNames(xml), ["Nodes", "Connections", "Review", "Confirmations"], "four sheets with DMEngine");
+    deq(sheetNames(xml), ["Nodes", "Connections", "Cover", "Review", "Details", "Confirmations"], "six sheets with DMEngine");
     const rows = sheetRows(xml, "Nodes");
     eq(rows[0][0], "Draft inventory for review. Not legal advice.", "Phase 1 disclaimer used");
     eq(rows.length, 7, "Phase 1 row layout: disclaimer + blank + header + 4 nodes");
@@ -326,7 +326,7 @@ t("re-import of the FR workbook restores the FR systems and connections", () => 
 
 t("empty state exports and re-imports as an empty inventory", () => {
   const xml = exporter.buildDraftWorkbook({ nodes: {}, edges: [], seq: 0 }, [], [], "en");
-  deq(sheetNames(xml), ["Nodes", "Connections", "Review", "Confirmations"], "sheets still present");
+  deq(sheetNames(xml), ["Nodes", "Connections", "Cover", "Review", "Details", "Confirmations"], "sheets still present");
   const inv = findInventorySheets(parseSpreadsheetML(xml));
   const kinds = [inv.nodes, inv.connections].map((s) => mapColumns(s));
   const ms = [inv.nodes, inv.connections].map((s, i) => toCanonicalModel(kinds[i], s.rows));

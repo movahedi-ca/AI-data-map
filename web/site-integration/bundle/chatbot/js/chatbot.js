@@ -1186,7 +1186,7 @@
           });
           row.appendChild(b);
         });
-        input.appendChild(row);
+        inputMain.appendChild(row);
         var first = row.querySelector("button");
         if (first) first.focus();
       }
@@ -1698,7 +1698,7 @@
       if (uiHandle && typeof uiHandle.enterReview === "function") {
         try { uiHandle.enterReview(); } catch (e) { /* review is best-effort */ }
       }
-      var target = document.getElementById("s1-assistant");
+      var target = document.getElementById("s1-panel") || document.getElementById("s1-assistant");
       if (target) {
         try { target.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {
           try { target.scrollIntoView(); } catch (e2) { /* ignore */ }

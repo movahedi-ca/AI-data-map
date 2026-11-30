@@ -4,13 +4,13 @@
      /fr/outils/guide-cartographie-donnees/ guide slug pattern. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://movahedi.ca/tools/data-mapping-guide/assistant/</loc>
+    <loc>https://movahedi.ca/tools/data-mapping-guide/</loc>
     <lastmod>2026-10-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://movahedi.ca/fr/outils/guide-cartographie-donnees/assistant/</loc>
+    <loc>https://movahedi.ca/fr/outils/guide-cartographie-donnees/</loc>
     <lastmod>2026-10-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>

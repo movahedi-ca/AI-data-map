@@ -7,7 +7,7 @@
 # blank-canvas builder: the draft disclaimer copy (web/legal/DISCLAIMER-DRAFT.md
 # section 2, marked DRAFT PENDING COUNSEL REVIEW, EN/FR per page), a live
 # "requests sent" counter span beside the privacy paragraph, and the
-# #s1-chatbot / #s1-assistant mount points. The assistant's own UI strings
+# #s1-panel mount point. The assistant's own UI strings
 # come from the bundled i18n.js/chatbot.js; no window.T changes are needed.
 # Rollback: reverse-apply with `patch -p1 -R` from the Tier B root; the page
 # returns to the builder-only state and the s1/ directory becomes unreferenced.
@@ -44,8 +44,7 @@
 +      <p>Every output is a draft. Retention periods are shown as ranges with the statute cited and an as-of date. Entries the tool cannot verify are flagged "verify" instead of given a number. Nothing the tool produces is lawyer-ready or a statement that you are compliant.</p>
 +      <p>Privacy: this page loads no third-party scripts. The tool watches its own network activity and shows the count on screen. The "<strong><span id="s1-page-netcount">0</span> requests sent</strong>" counter next to this notice reflects the pre-launch audit of this page build. A full audit procedure is documented in the pre-launch DPIA. The strongest form of this guarantee is the offline bundle: download it, disconnect, and the full flow still works with the wifi off. Only the offline bundle carries the unqualified claim that nothing leaves your machine.</p>
 +    </div>
-+    <div id="s1-chatbot"></div>
-+    <div id="s1-assistant"></div>
++    <div id="s1-panel"></div>
 +  </div>
  
    <div class="sec-head"><div class="secnum">06</div><h2 class="sec-title">The part nobody wants to fund</h2></div>
@@ -82,8 +81,7 @@
 +      <p>Chaque résultat est un brouillon. Les délais de conservation sont indiqués sous forme de plages, avec la loi citée et une date de vérification. Les éléments non vérifiables sont marqués « à vérifier » plutôt que chiffrés. Rien de ce que produit l'outil n'est prêt pour un avocat ni une déclaration de conformité.</p>
 +      <p>Vie privée : cette page ne charge aucun script tiers. L'outil surveille sa propre activité réseau et affiche le compteur à l'écran. Le compteur « <strong><span id="s1-page-netcount">0</span> requête envoyée</strong> » à côté de cet avis reflète l'audit de pré-lancement de cette version de la page. La procédure d'audit complète est documentée dans l'EFVP de pré-lancement. La forme la plus forte de cette garantie est le forfait hors ligne : téléchargez-le, déconnectez-vous, et le flux complet fonctionne avec le wifi éteint. Seul le forfait hors ligne porte la garantie sans réserve que rien ne quitte votre machine.</p>
 +    </div>
-+    <div id="s1-chatbot"></div>
-+    <div id="s1-assistant"></div>
++    <div id="s1-panel"></div>
 +  </div>
  
    <div class="sec-head"><div class="secnum">06</div><h2 class="sec-title">La partie que personne ne veut financer</h2></div>

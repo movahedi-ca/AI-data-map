@@ -18,6 +18,12 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
+  var TYPE_EN = {
+    collection: "collection point",
+    system: "system",
+    thirdparty: "third party",
+    destruction: "destruction"
+  };
   var TYPE_FR = {
     collection: "nœud de collecte",
     system: "système",
@@ -159,7 +165,7 @@
     var en = "", fr = "";
     switch (actionName) {
       case "add_node":
-        en = fill("Added {label} as a {type} node.", { label: ctx.label, type: params.type });
+        en = fill("Added {label} as a {type} node.", { label: ctx.label, type: TYPE_EN[params.type] || params.type });
         fr = fill("« {label} » ajouté comme {type_fr}.", { label: labelFr(ctx.label), type_fr: TYPE_FR[params.type] || params.type });
         break;
       case "add_collection_point":
@@ -287,7 +293,7 @@
     var L = fr ? "fr" : "en";
     data = data || {};
     function name(v) {
-      if (v !== undefined && v !== null && String(v).length > 0) return String(v);
+      if (v !== undefined && v !== null && String(v).length > 0) return fr ? labelFr(v) : String(v);
       return fr ? "Élément sans nom" : "Unnamed item";
     }
     if (kind === "edge") {
@@ -336,12 +342,12 @@
     var fr = lang === "fr";
     if (kind === "retype") {
       return fr
-        ? fill("Corrigé : « {label} » est maintenant {category_fr}.", { label: ctx.label, category_fr: ARTICLE_FR[ctx.type] })
+        ? fill("Corrigé : « {label} » est maintenant {category_fr}.", { label: labelFr(ctx.label), category_fr: ARTICLE_FR[ctx.type] })
         : fill("Fixed: {label} is now {category}.", { label: ctx.label, category: articleEn(ctx.type) });
     }
     if (kind === "relabel") {
       return fr
-        ? fill("Corrigé : nommer « {label} ».", { label: ctx.label })
+        ? fill("Corrigé : nommer « {label} ».", { label: labelFr(ctx.label) })
         : fill("Fixed: labeled {label}.", { label: ctx.label });
     }
     if (kind === "move") {
@@ -349,17 +355,22 @@
     }
     if (kind === "reconnect") {
       return fr
-        ? fill("Corrigé : reconnecté à « {b_label} ».", { b_label: ctx.b_label })
+        ? fill("Corrigé : reconnecté à « {b_label} ».", { b_label: labelFr(ctx.b_label) })
         : fill("Fixed: reconnected to {b_label}.", { b_label: ctx.b_label });
+    }
+    if (kind === "verify_only") {
+      return fr
+        ? fill("« {label} » marqué à vérifier.", { label: labelFr(ctx.label) })
+        : fill("Marked {label} as verify-only.", { label: ctx.label });
     }
     if (kind === "add_node") {
       return fr
-        ? fill("« {label} » ajouté.", { label: ctx.label })
+        ? fill("« {label} » ajouté.", { label: labelFr(ctx.label) })
         : fill("Added {label}.", { label: ctx.label });
     }
     if (kind === "add_edge") {
       return fr
-        ? fill("« {a_label} » connecté à « {b_label} ».", { a_label: ctx.a_label, b_label: ctx.b_label })
+        ? fill("« {a_label} » connecté à « {b_label} ».", { a_label: labelFr(ctx.a_label), b_label: labelFr(ctx.b_label) })
         : fill("Connected {a_label} to {b_label}.", { a_label: ctx.a_label, b_label: ctx.b_label });
     }
     if (kind === "set_meta") {
@@ -367,7 +378,7 @@
     }
     if (kind === "remove_node" || kind === "remove_edge" || kind === "remove_retention") {
       return fr
-        ? fill("« {label} » retiré.", { label: ctx.label })
+        ? fill("« {label} » retiré.", { label: labelFr(ctx.label) })
         : fill("Removed {label}.", { label: ctx.label });
     }
     return fr ? "Corrigé." : "Fixed.";

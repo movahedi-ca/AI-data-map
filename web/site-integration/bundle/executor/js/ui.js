@@ -386,6 +386,7 @@
       var wf = root.execute_mapping_workflow;
       if (typeof wf !== "function") {
         console.error("[s1] execute_mapping_workflow seam is not loaded.");
+        runBox.hidden = false;
         statusLine.textContent = S.engineFailed;
         return;
       }
@@ -787,7 +788,7 @@
           logCorrection("verify_only", row.ref, res.before, res.after);
           refreshReviewList();
           paintCanvas();
-          logStep(Narr.correctionConfirm("relabel", { label: row.label }, lang), "s1-corrected");
+          logStep(Narr.correctionConfirm("verify_only", { label: row.label }, lang), "s1-corrected");
           /* refreshReviewList rebuilt the cards: confirm the live row, not
              the detached one, so the status updates on the visible card. */
           var live = findRow(row.ref);
@@ -894,7 +895,11 @@
         paintCanvas();
         logStep(Narr.correctionConfirm("relabel", { label: v }, lang), "s1-corrected");
         maybeFinishReview();
-        if (typeof renameBtn.focus === "function") renameBtn.focus();
+        if (!reviewBox.hidden) {
+          var liveCard = findCardEl(row.ref);
+          var liveBtn = liveCard ? liveCard.querySelector(".s1-rename") : null;
+          if (liveBtn && typeof liveBtn.focus === "function") liveBtn.focus();
+        }
       });
       var cancel = el("button", "btn secondary s1-renamecancel", S.fixCancel);
       cancel.type = "button";
@@ -998,7 +1003,7 @@
       return { wrap: wrap, input: inp };
     }
 
-    function chipGroup(labelText, opts, current) {
+    function chipGroup(labelText, opts, current, allowClear) {
       var wrap = el("div", "s1-field");
       wrap.appendChild(fieldLabel(labelText));
       var btns = el("div", "s1-chipset");
@@ -1010,10 +1015,10 @@
         b.type = "button";
         b.setAttribute("aria-pressed", val === o.v ? "true" : "false");
         b.addEventListener("click", function () {
-          val = o.v;
+          val = (allowClear && val === o.v) ? null : o.v;
           var all = btns.querySelectorAll("button");
           for (var k = 0; k < all.length; k++) {
-            var on = all[k] === b;
+            var on = val !== null && all[k] === b;
             all[k].setAttribute("aria-pressed", on ? "true" : "false");
             all[k].className = "s1-chipopt" + (on ? " s1-on" : "");
           }
@@ -1066,12 +1071,12 @@
             { v: "internal", label: S.sysKindInternal },
             { v: "cloud", label: S.sysKindCloud },
             { v: "saas", label: S.sysKindSaas }
-          ], meta.sys_kind || null);
+          ], meta.sys_kind || null, true);
           addField(kg);
           var holdsF = textField(S.setupHolds, meta.holds, 500); addField(holdsF);
           var regionF = textField(S.setupRegion, meta.region, 120); addField(regionF);
           metaCollectors.push(function (m) {
-            if (kg.get()) m.sys_kind = kg.get();
+            m.sys_kind = kg.get() || "";
             m.holds = holdsF.input.value.trim();
             m.region = regionF.input.value.trim();
           });
@@ -1081,11 +1086,11 @@
             { v: "phone", label: S.methodPhone },
             { v: "inperson", label: S.methodInPerson },
             { v: "paper", label: S.methodPaper }
-          ], meta.collect_how || null);
+          ], meta.collect_how || null, true);
           addField(cg);
           var notesF = textField(S.setupNotes, meta.notes, 500); addField(notesF);
           metaCollectors.push(function (m) {
-            if (cg.get()) m.collect_how = cg.get();
+            m.collect_how = cg.get() || "";
             m.notes = notesF.input.value.trim();
           });
         } else if (t === "thirdparty") {
@@ -1134,6 +1139,7 @@
         errLine.hidden = true;
         var m = {};
         metaCollectors.forEach(function (fn) { fn(m); });
+        var targetRef = row.ref;
         if (row.kind === "node") {
           var newName = nameField.input.value.trim();
           if (newName && newName !== row.label) {
@@ -1150,22 +1156,40 @@
         } else if (row.kind === "edge") {
           var a = fromSel.select.value, b = toSel.select.value, c = catGroup.get() || row.cat;
           if (a === b) {
-            errLine.textContent = S.addFlowNeedNodes;
+            errLine.textContent = S.addFlowSameNode || S.addFlowNeedNodes;
             errLine.hidden = false;
             return;
           }
+          var samePair = (a === row.a && b === row.b) || (a === row.b && b === row.a);
+          if (!samePair) {
+            var dupEdge = ex._edges.some(function (e) {
+              return (e.a === a && e.b === b) || (e.a === b && e.b === a);
+            });
+            if (dupEdge) {
+              errLine.textContent = S.addFlowDuplicate || S.addFlowNeedNodes;
+              errLine.hidden = false;
+              return;
+            }
+          }
+          targetRef = "edge:" + a + "->" + b;
           if (a !== row.a || b !== row.b || c !== row.cat) {
-            var cres = H.applyCorrection({ op: "reconnect", a: a, b: b, cat: c });
-            logCorrection("reconnect", row.ref, cres.before, cres.after);
+            var cres = H.applyCorrection({ op: "reconnect", old_a: row.a, old_b: row.b, a: a, b: b, cat: c });
+            logCorrection("reconnect", targetRef, cres.before, cres.after);
+            if (targetRef !== row.ref) row.ref = targetRef;
           }
           var mres2 = H.applyCorrection({ op: "set_meta", a: a, b: b, meta: m });
-          logCorrection("set_meta", row.ref, mres2.before, mres2.after);
+          logCorrection("set_meta", targetRef, mres2.before, mres2.after);
           logStep(Narr.correctionConfirm("set_meta", {}, lang), "s1-corrected");
         }
+        close(false);
         refreshReviewList();
         paintCanvas();
         maybeFinishReview();
-        close(true);
+        if (!reviewBox.hidden) {
+          var liveCard = findCardEl(targetRef);
+          var liveBtn = liveCard ? liveCard.querySelector(".s1-setup") : null;
+          if (liveBtn && typeof liveBtn.focus === "function") liveBtn.focus();
+        }
       });
       var cancel = el("button", "btn secondary s1-setupcancel", S.fixCancel);
       cancel.type = "button";
@@ -1213,7 +1237,7 @@
         var a = fromSel.select.value, b = toSel.select.value, c = catGroup.get() || "contact";
         errLine.hidden = true;
         if (!a || !b || a === b) {
-          errLine.textContent = S.addFlowNeedNodes;
+          errLine.textContent = S.addFlowSameNode || S.addFlowNeedNodes;
           errLine.hidden = false;
           return;
         }
@@ -1221,7 +1245,7 @@
           return (e.a === a && e.b === b) || (e.a === b && e.b === a);
         });
         if (dup) {
-          errLine.textContent = S.addFlowNeedNodes;
+          errLine.textContent = S.addFlowDuplicate || S.addFlowNeedNodes;
           errLine.hidden = false;
           return;
         }
@@ -1232,6 +1256,7 @@
           logCorrection("set_meta", "edge:" + a + "->" + b, mres.before, mres.after);
         }
         logCorrection("add_edge", "edge:" + a + "->" + b, null, res.after);
+        close(false);
         refreshReviewList();
         paintCanvas();
         var msg = Narr.correctionConfirm("add_edge", {
@@ -1239,8 +1264,12 @@
           b_label: ex._nodes[b] ? ex._nodes[b].label : b
         }, lang);
         logStep(msg, "s1-corrected");
-        close(true);
         maybeFinishReview();
+        if (!reviewBox.hidden) {
+          var liveFlowCard = findCardEl("edge:" + a + "->" + b);
+          var liveBtn = liveFlowCard ? liveFlowCard.querySelector(".s1-confirm") : null;
+          if (liveBtn && typeof liveBtn.focus === "function") liveBtn.focus();
+        }
       });
       var cancel = el("button", "btn secondary s1-addflowcancel", S.fixCancel);
       cancel.type = "button";
@@ -1320,6 +1349,11 @@
        shapeFor), same 640x420 viewBox, same node layout from the executor
        state. Page-level .edge / .node-label styles apply automatically
        since the class names match. */
+    function dispLabel(label) {
+      return (lang === "fr" && Narr && typeof Narr.labelFr === "function")
+        ? Narr.labelFr(label) : String(label || "");
+    }
+
     function renderResultMap(st) {
       while (mapWrap.firstChild) mapWrap.removeChild(mapWrap.firstChild);
       var svg = document.createElementNS(RNS, "svg");
@@ -1332,19 +1366,61 @@
         for (var k in attrs) n.setAttribute(k, attrs[k]);
         return n;
       }
+      var defs = mk("defs", {});
+      [
+        ["contact", "#0e6e64"],
+        ["payment", "#b3401f"],
+        ["marketing", "#6b21a8"]
+      ].forEach(function (pair) {
+        var m = mk("marker", {
+          id: "s1-arrow-" + pair[0],
+          viewBox: "0 0 10 10",
+          refX: "8",
+          refY: "5",
+          markerWidth: "6",
+          markerHeight: "6",
+          orient: "auto-start-reverse"
+        });
+        m.appendChild(mk("path", { "class": "s1-arrowhead " + pair[0], d: "M 0 1 L 9 5 L 0 9 z", fill: pair[1] }));
+        defs.appendChild(m);
+      });
+      svg.appendChild(defs);
+      function shapeBorderOffset(node, ux, uy, pad) {
+        var ax = Math.abs(ux), ay = Math.abs(uy);
+        if (node.type === "system") {
+          var dx = ax > 1e-6 ? 52 / ax : 1e9;
+          var dy = ay > 1e-6 ? 24 / ay : 1e9;
+          return Math.min(dx, dy) + pad;
+        }
+        if (node.type === "thirdparty") {
+          return (1 / (ax / 31 + ay / 27 || 1)) + pad;
+        }
+        return 24 + pad;
+      }
       (st.edges || []).forEach(function (e) {
         var A = st.nodes[e.a], B = st.nodes[e.b];
         if (!A || !B) return;
         var dx = B.x - A.x, dy = B.y - A.y;
         var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        var ux = dx / len, uy = dy / len;
+        var startOff = shapeBorderOffset(A, ux, uy, 4);
+        var endOff = shapeBorderOffset(B, ux, uy, 6);
+        if (startOff + endOff >= len - 6) {
+          var scale = Math.max(0, (len - 6) / (startOff + endOff || 1));
+          startOff *= scale;
+          endOff *= scale;
+        }
+        var catKey = ["contact", "payment", "marketing"].indexOf(e.cat) !== -1 ? e.cat : "contact";
         svg.appendChild(mk("path", {
-          "class": "edge " + e.cat,
-          d: "M" + (A.x + dx / len * 28) + "," + (A.y + dy / len * 28) +
-             " L" + (B.x - dx / len * 32) + "," + (B.y - dy / len * 32)
+          "class": "edge " + catKey,
+          "marker-end": "url(#s1-arrow-" + catKey + ")",
+          d: "M" + (A.x + ux * startOff) + "," + (A.y + uy * startOff) +
+             " L" + (B.x - ux * endOff) + "," + (B.y - uy * endOff)
         }));
       });
       Object.keys(st.nodes || {}).forEach(function (id) {
         var def = st.nodes[id];
+        var lbl = dispLabel(def.label);
         var g = mk("g", { "class": "node", transform: "translate(" + def.x + "," + def.y + ")" });
         var s;
         if (def.type === "collection") {
@@ -1361,10 +1437,31 @@
         }
         g.appendChild(s);
         var t = mk("text", { "class": "node-label", y: "40", "text-anchor": "middle" });
-        t.textContent = def.label;
+        if (lbl.length > 20 && lbl.indexOf(" ") !== -1) {
+          var mid = Math.floor(lbl.length / 2);
+          var splitAt = -1, bestDist = 999;
+          for (var ci = 0; ci < lbl.length; ci++) {
+            if (lbl.charAt(ci) === " " && Math.abs(ci - mid) < bestDist) {
+              bestDist = Math.abs(ci - mid);
+              splitAt = ci;
+            }
+          }
+          if (splitAt > 0 && splitAt < lbl.length - 1) {
+            var line1 = mk("tspan", { x: "0", dy: "0" });
+            line1.textContent = lbl.slice(0, splitAt);
+            var line2 = mk("tspan", { x: "0", dy: "14" });
+            line2.textContent = lbl.slice(splitAt + 1);
+            t.appendChild(line1);
+            t.appendChild(line2);
+          } else {
+            t.textContent = lbl;
+          }
+        } else {
+          t.textContent = lbl;
+        }
         g.appendChild(t);
         var title = mk("title", {});
-        title.textContent = def.label;
+        title.textContent = lbl;
         g.appendChild(title);
         svg.appendChild(g);
       });
@@ -1401,11 +1498,11 @@
       var nodeIds = Object.keys(st.nodes || {});
       var nodeRows = nodeIds.map(function (id) {
         var n = st.nodes[id];
-        return [n.label, typeNames[n.type] || n.type, Exp.metaText(n.meta || {}, lang)];
+        return [dispLabel(n.label), typeNames[n.type] || n.type, Exp.metaText(n.meta || {}, lang)];
       });
       var edgeRows = (st.edges || []).map(function (e) {
         var A = st.nodes[e.a], B = st.nodes[e.b];
-        return [(A && A.label) || e.a, (B && B.label) || e.b, catNames[e.cat] || e.cat,
+        return [dispLabel((A && A.label) || e.a), dispLabel((B && B.label) || e.b), catNames[e.cat] || e.cat,
           Exp.metaText(e.meta || {}, lang)];
       });
       tableWrap.appendChild(table(S.tableNodes + " (" + nodeRows.length + ")",
@@ -1422,8 +1519,19 @@
     viewMapBtn.type = "button";
     viewMapBtn.addEventListener("click", function () {
       /* The builder canvas holds the same draft map (painted live during
-         the run via DMImport); scroll the reader to it. */
-      var sec = document.getElementById("builder-section");
+         the run via DMImport); unlock the workspace if locked, then scroll
+         the reader to it. */
+      if (window.DMWorkspace && typeof window.DMWorkspace.unlock === "function") {
+        try {
+          if (!window.DMWorkspace.isUnlocked || !window.DMWorkspace.isUnlocked()) {
+            window.DMWorkspace.unlock();
+          }
+        } catch (e) { /* best-effort */ }
+      }
+      var sec = document.getElementById("builder-section") ||
+        document.getElementById("builder-app") ||
+        document.getElementById("canvas-wrap") ||
+        document.getElementById("builder-canvas");
       if (sec && typeof sec.scrollIntoView === "function") {
         try { sec.scrollIntoView({ block: "start", behavior: "smooth" }); }
         catch (e) { sec.scrollIntoView(); }
@@ -1451,6 +1559,18 @@
       doneTitle.focus();
     }
 
+    function syncChecklistFromExecutor() {
+      var ex = null;
+      try { ex = H.controller && H.controller.executor ? H.controller.executor() : null; } catch (e) { ex = null; }
+      if (!ex) return;
+      var statusByRef = {};
+      (state.checklist || []).forEach(function (r) { statusByRef[r.ref] = r.status; });
+      state.checklist = Rev.deriveChecklist(ex);
+      state.checklist.forEach(function (r) {
+        if (statusByRef[r.ref]) r.status = statusByRef[r.ref];
+      });
+    }
+
     /* The results preview used to freeze at openDone time: canvas edits,
        chat refinements, and review edits after that never repainted it.
        Every one of those paths funnels through H.applyCorrection, so one
@@ -1461,6 +1581,7 @@
       var st = null;
       try { st = H.state(); } catch (e) { return; }
       if (!st) return;
+      syncChecklistFromExecutor();
       renderResultMap(st);
       renderResultTables(st);
     }
@@ -1482,6 +1603,7 @@
     }
 
     function downloadExcel() {
+      syncChecklistFromExecutor();
       var st = H.state();
       var xml = Exp.buildDraftWorkbook(
         { nodes: st.nodes, edges: st.edges },

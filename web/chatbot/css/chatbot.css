@@ -338,3 +338,75 @@
 @media (prefers-reduced-motion: reduce) {
   .s1c-chat .s1c-dot { animation: none; opacity: 0.6; }
 }
+
+/* Dark mode support for host sites using html.dark or [data-theme="dark"]. */
+html.dark .s1c-chat,
+[data-theme="dark"] .s1c-chat {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+html.dark .s1c-chat .s1c-lede,
+[data-theme="dark"] .s1c-chat .s1c-lede {
+  color: #cbd5e1;
+}
+html.dark .s1c-chat .s1c-trust,
+[data-theme="dark"] .s1c-chat .s1c-trust {
+  background: #064e3b;
+  border-color: #10b981;
+  color: #ecfdf5;
+}
+html.dark .s1c-chat .s1c-draftbadge,
+[data-theme="dark"] .s1c-chat .s1c-draftbadge {
+  background: #78350f;
+  border-color: #f59e0b;
+  color: #fef3c7;
+}
+html.dark .s1c-chat .s1c-bot .s1c-bubble,
+[data-theme="dark"] .s1c-chat .s1c-bot .s1c-bubble {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+html.dark .s1c-chat .s1c-user .s1c-bubble,
+[data-theme="dark"] .s1c-chat .s1c-user .s1c-bubble {
+  background: #115e59;
+  border-color: #14b8a6;
+  color: #f0fdfa;
+}
+html.dark .s1c-chat .s1c-status .s1c-bubble,
+[data-theme="dark"] .s1c-chat .s1c-status .s1c-bubble {
+  background: #1e293b;
+  border-color: #475569;
+  color: #cbd5e1;
+}
+html.dark .s1c-chat .s1c-error .s1c-bubble,
+[data-theme="dark"] .s1c-chat .s1c-error .s1c-bubble {
+  background: #450a0a;
+  border-color: #ef4444;
+  color: #fecaca;
+}
+html.dark .s1c-chat .s1c-chip,
+html.dark .s1c-chat .s1c-textinput,
+html.dark .s1c-chat .s1c-paste .s1c-textarea,
+[data-theme="dark"] .s1c-chat .s1c-chip,
+[data-theme="dark"] .s1c-chat .s1c-textinput,
+[data-theme="dark"] .s1c-chat .s1c-paste .s1c-textarea {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+html.dark .s1c-chat .s1c-chip:hover,
+[data-theme="dark"] .s1c-chat .s1c-chip:hover {
+  border-color: #14b8a6;
+  color: #5eead4;
+}
+html.dark .s1c-chat .s1c-pastetoggle,
+[data-theme="dark"] .s1c-chat .s1c-pastetoggle {
+  color: #5eead4;
+}
+html.dark .s1c-chat .s1c-textinput::placeholder,
+[data-theme="dark"] .s1c-chat .s1c-textinput::placeholder {
+  color: #94a3b8;
+}
+

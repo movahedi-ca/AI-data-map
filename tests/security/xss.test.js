@@ -184,10 +184,10 @@ function main() {
     const t = Narr.narrate("add_node", { type: "system" }, null, { label: v });
     ok(typeof t.en === "string" && t.en.indexOf(v) !== -1, "narrate en embeds label verbatim: " + v.slice(0, 24));
     ok(typeof t.fr === "string" && t.fr.indexOf(v) !== -1, "narrate fr embeds label verbatim: " + v.slice(0, 24));
-    const rp = Narr.reviewPrompt("node", { label: v, type: "system" }, "en");
-    ok(rp.indexOf(v) !== -1, "reviewPrompt embeds label verbatim: " + v.slice(0, 24));
-    const rpEdge = Narr.reviewPrompt("edge", { cat: "contact", a_label: v, b_label: "ok" }, "en");
-    ok(rpEdge.indexOf(v) !== -1, "edge reviewPrompt embeds label verbatim: " + v.slice(0, 24));
+    const rp = Narr.reviewCardText("node", { label: v, type: "system" }, "en");
+    ok(rp.name.indexOf(v) !== -1, "reviewCardText embeds label verbatim: " + v.slice(0, 24));
+    const rpEdge = Narr.reviewCardText("edge", { cat: "contact", aLabel: v, bLabel: "ok" }, "en");
+    ok(rpEdge.name.indexOf(v) !== -1, "edge reviewCardText embeds label verbatim: " + v.slice(0, 24));
   }
 
   /* ---------------- C. integration through S1UI ---------------- */

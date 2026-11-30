@@ -41,25 +41,40 @@
   var DM_NODE_TYPES = ["collection", "system", "thirdparty", "destruction"];
   var DM_EDGE_CATS = ["contact", "payment", "marketing"];
 
+  function copyMeta(m) {
+    if (!m || typeof m !== "object" || Array.isArray(m)) return undefined;
+    var out = {};
+    Object.keys(m).forEach(function (k) {
+      if (typeof m[k] === "string" && m[k].length > 0) out[k] = m[k];
+    });
+    return Object.keys(out).length ? out : undefined;
+  }
+
   function dmNormalize(state) {
     var nodes = {}, edges = [];
     var sn = (state && state.nodes) || {};
     Object.keys(sn).forEach(function (id) {
       var n = sn[id] || {};
-      nodes[id] = {
+      var nodeObj = {
         type: DM_NODE_TYPES.indexOf(n.type) !== -1 ? n.type : "system",
         x: Math.max(40, Math.min(600, Number(n.x) || 320)),
         y: Math.max(40, Math.min(380, Number(n.y) || 210)),
         label: String(n.label !== undefined && n.label !== null ? n.label : id)
       };
+      var nm = copyMeta(n.meta);
+      if (nm) nodeObj.meta = nm;
+      nodes[id] = nodeObj;
     });
     ((state && state.edges) || []).forEach(function (e) {
       if (e && nodes[e.a] && nodes[e.b] && e.a !== e.b) {
-        edges.push({
+        var edgeObj = {
           a: e.a,
           b: e.b,
           cat: DM_EDGE_CATS.indexOf(e.cat) !== -1 ? e.cat : "contact"
-        });
+        };
+        var em = copyMeta(e.meta);
+        if (em) edgeObj.meta = em;
+        edges.push(edgeObj);
       }
     });
     return { nodes: nodes, edges: edges };
@@ -117,6 +132,8 @@
     setupHolds: "What it holds",
     setupWhy: "Why it is shared",
     setupRegion: "Region",
+    setupService: "Service provided",
+    setupDataShared: "What data goes to them",
     setupSave: "Save",
     setupCancel: "Cancel",
     setupSaved: "Details saved.",
@@ -301,11 +318,15 @@
       if (h.hooks && typeof h.hooks.applyCorrection === "function") return h.hooks;
       return null;
     }
+    var internalResync = false;
     function resyncFromExecutor() {
       try {
         var hk = executorHooks();
         var st = (hk && typeof hk.state === "function") ? hk.state() : null;
-        if (st && st.nodes && window.DMImport) window.DMImport.applyState(st);
+        if (st && st.nodes && window.DMImport) {
+          internalResync = true;
+          try { window.DMImport.applyState(st); } finally { internalResync = false; }
+        }
       } catch (e) { /* resync is best-effort */ }
     }
     function commitOp(op, localFn) {
@@ -313,9 +334,9 @@
       var hk = executorHooks();
       if (hk) {
         try {
-          hk.applyCorrection(op);
+          var res = hk.applyCorrection(op);
           resyncFromExecutor();
-          return true;
+          return res || true;
         } catch (e) { /* no session or rejected: apply locally */ }
       }
       localFn();
@@ -355,7 +376,7 @@
       recentAdds.push({ id: id, t: Date.now() });
       return id;
     }
-    var META_KEYS = ["notes", "holds", "why", "region"];
+    var META_KEYS = ["sys_kind", "holds", "region", "collect_how", "notes", "service", "data_shared", "why"];
     function localSetMeta(id, meta) {
       var n = nodes[id];
       if (!n) return;
@@ -407,6 +428,34 @@
       return g;
     }
 
+    function shapeBorderOffset(node, ux, uy, pad) {
+      var ax = Math.abs(ux), ay = Math.abs(uy);
+      if (node.type === "system") {
+        var dx = ax > 1e-6 ? 52 / ax : 1e9;
+        var dy = ay > 1e-6 ? 24 / ay : 1e9;
+        return Math.min(dx, dy) + pad;
+      }
+      if (node.type === "thirdparty") {
+        return (1 / (ax / 31 + ay / 27 || 1)) + pad;
+      }
+      return 24 + pad;
+    }
+
+    function edgePathD(A, B) {
+      var dx = B.x - A.x, dy = B.y - A.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / len, uy = dy / len;
+      var startOff = shapeBorderOffset(A, ux, uy, 4);
+      var endOff = shapeBorderOffset(B, ux, uy, 6);
+      if (startOff + endOff >= len - 6) {
+        var scale = Math.max(0, (len - 6) / (startOff + endOff || 1));
+        startOff *= scale;
+        endOff *= scale;
+      }
+      return "M" + (A.x + ux * startOff) + "," + (A.y + uy * startOff) +
+        " L" + (B.x - ux * endOff) + "," + (B.y - uy * endOff);
+    }
+
     function redraw() {
       /* The canvas header names the state: blank until the first node
          lands (hand-drawn or assistant-painted), draft map after, blank
@@ -422,15 +471,35 @@
           : (T.canvasAriaMany || "Mapping canvas, {n} items").replace("{n}", String(nodeCount))) :
         (T.canvasAriaBlank || "Blank mapping canvas"));
       while (svg.firstChild) svg.removeChild(svg.firstChild);
+      var defs = el("defs", {});
+      [
+        ["contact", "#0e6e64"],
+        ["payment", "#b3401f"],
+        ["marketing", "#6b21a8"]
+      ].forEach(function (pair) {
+        var m = el("marker", {
+          id: "dm-arrow-" + pair[0],
+          viewBox: "0 0 10 10",
+          refX: "8",
+          refY: "5",
+          markerWidth: "6",
+          markerHeight: "6",
+          orient: "auto-start-reverse"
+        });
+        m.appendChild(el("path", { d: "M 0 1 L 9 5 L 0 9 z", fill: pair[1] }));
+        defs.appendChild(m);
+      });
+      svg.appendChild(defs);
       edges.forEach(function (e) {
         var A = nodes[e.a], B = nodes[e.b];
         if (!A || !B) return;
-        var dx = B.x - A.x, dy = B.y - A.y;
-        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        var catKey = DM_EDGE_CATS.indexOf(e.cat) !== -1 ? e.cat : "contact";
         var p = el("path", {
-          "class": "edge " + e.cat,
-          d: "M" + (A.x + dx / len * 28) + "," + (A.y + dy / len * 28) +
-             " L" + (B.x - dx / len * 32) + "," + (B.y - dy / len * 32)
+          "class": "edge " + catKey,
+          "data-a": e.a,
+          "data-b": e.b,
+          "marker-end": "url(#dm-arrow-" + catKey + ")",
+          d: edgePathD(A, B)
         });
         svg.appendChild(p);
       });
@@ -438,11 +507,25 @@
     }
 
     function svgPoint(evt) {
+      var src = (evt.touches && evt.touches[0]) ? evt.touches[0] : evt;
+      var clientX = src.clientX || 0, clientY = src.clientY || 0;
+      if (typeof svg.getScreenCTM === "function") {
+        try {
+          var ctm = svg.getScreenCTM();
+          if (ctm && typeof ctm.inverse === "function") {
+            var inv = ctm.inverse();
+            var px = clientX * inv.a + clientY * inv.c + inv.e;
+            var py = clientX * inv.b + clientY * inv.d + inv.f;
+            if (isFinite(px) && isFinite(py)) {
+              return { x: Math.max(40, Math.min(600, px)), y: Math.max(40, Math.min(380, py)) };
+            }
+          }
+        } catch (e) { /* fall back to bounding rect */ }
+      }
       var r = svg.getBoundingClientRect();
-      var cx = (evt.clientX - r.left) / r.width * 640;
-      var cy = (evt.clientY - r.top) / r.height * 420;
-      var p = evt.touches && evt.touches[0] ? evt.touches[0] : null;
-      if (p) { cx = (p.clientX - r.left) / r.width * 640; cy = (p.clientY - r.top) / r.height * 420; }
+      var w = r.width || 640, h = r.height || 420;
+      var cx = (clientX - r.left) / w * 640;
+      var cy = (clientY - r.top) / h * 420;
       return { x: Math.max(40, Math.min(600, cx)), y: Math.max(40, Math.min(380, cy)) };
     }
 
@@ -452,28 +535,42 @@
        localAdd left the node local-only, and the next commitOp's
        resyncFromExecutor repainted from executor state and silently
        dropped it. */
-    function addNode(pt) {
+    function addNodeAt(pt, type) {
+      var t = DM_NODE_TYPES.indexOf(type) !== -1 ? type : "collection";
       var label = tx("untitled") || "Untitled node";
-      commitOp({ op: "add_node", type: "collection", label: label }, function () {
-        localAdd(pt, "collection", label);
+      var x = Math.round(clampN(pt.x, 40, 600));
+      var y = Math.round(clampN(pt.y, 40, 380));
+      var res = commitOp({ op: "add_node", type: t, label: label, x: x, y: y }, function () {
+        localAdd({ x: x, y: y }, t, label);
       });
+      if (res && res.after && res.after.node_id) {
+        recentAdds.push({ id: res.after.node_id, t: Date.now() });
+      }
       say((T.added || "Added") + ": " + label);
+    }
+
+    function addNode(pt) {
+      addNodeAt(pt, "collection");
     }
 
     function activateNode(id) {
       if (selected && selected !== id) {
+        var fromId = selected;
         var cat = "contact";
-        if (!edges.some(function (e) { return (e.a === selected && e.b === id) || (e.a === id && e.b === selected); })) {
-          edges.push({ a: selected, b: id, cat: cat });
-          markDirty();
-          say((T.connected || "Connected") + " (" + (catNames[cat] || cat) + ")");
-        }
         selected = null;
+        if (!edges.some(function (e) { return (e.a === fromId && e.b === id) || (e.a === id && e.b === fromId); })) {
+          commitOp({ op: "add_edge", a: fromId, b: id, cat: cat }, function () {
+            edges.push({ a: fromId, b: id, cat: cat });
+          });
+          say((T.connected || "Connected") + " (" + (catNames[cat] || cat) + ")");
+        } else {
+          redraw();
+        }
       } else {
         selected = (selected === id) ? null : id;
         say(selected ? (T.sel || "Selected") + ": " + nodes[id].label + ". " + (T.tapOther || "Tap another node to connect.") : (T.desel || "Deselected"));
+        redraw();
       }
-      redraw();
     }
 
     /* --------------------------------------------------------------
@@ -560,6 +657,15 @@
       def.y = py;
       var g = svg.querySelector('[data-node="' + press.id + '"]');
       if (g) g.setAttribute("transform", "translate(" + px + "," + py + ")");
+      if (typeof svg.querySelectorAll === "function") {
+        var linked = svg.querySelectorAll('path.edge[data-a="' + press.id + '"], path.edge[data-b="' + press.id + '"]');
+        for (var li = 0; li < linked.length; li++) {
+          var ep = linked[li];
+          var na = nodes[ep.getAttribute("data-a")];
+          var nb = nodes[ep.getAttribute("data-b")];
+          if (na && nb) ep.setAttribute("d", edgePathD(na, nb));
+        }
+      }
       drawGuides(gx, gy);
     }
 
@@ -664,24 +770,19 @@
       }
       var pt = svgPoint(evt);
       var now = Date.now();
-      var pruned = false;
-      recentAdds = recentAdds.filter(function (r) {
-        if (now - r.t < 600 && nodes[r.id]) {
-          delete nodes[r.id];
-          pruned = true;
-          return false;
+      var fresh = recentAdds.filter(function (r) { return now - r.t < 600 && nodes[r.id]; });
+      recentAdds = [];
+      if (fresh.length > 0) {
+        /* Keep the first tap's node and remove any extra taps from this
+           double-click gesture through commitOp so the executor stays in sync. */
+        for (var fi = 1; fi < fresh.length; fi++) {
+          (function (rid) {
+            commitOp({ op: "remove_node", node_id: rid }, function () { localRemove(rid); });
+          })(fresh[fi].id);
         }
-        return now - r.t < 600;
-      });
-      if (pruned) {
-        edges = edges.filter(function (e) { return nodes[e.a] && nodes[e.b]; });
-        if (selected && !nodes[selected]) selected = null;
+        return;
       }
-      var label = tx("untitled") || "Untitled node";
-      commitOp({ op: "add_node", type: "collection", label: label }, function () {
-        localAdd(pt, "collection", label);
-      });
-      say((T.added || "Added") + ": " + label);
+      addNodeAt(pt, "collection");
     });
 
     /* --------------------------------------------------------------
@@ -796,12 +897,7 @@
           icon: kindIcon(t),
           act: function () {
             if (opts.mode === "add") {
-              var pt = opts.pt;
-              var label = tx("untitled") || "Untitled node";
-              commitOp({ op: "add_node", type: t, label: label }, function () {
-                localAdd(pt, t, label);
-              });
-              say((T.added || "Added") + ": " + label);
+              addNodeAt(opts.pt || { x: 320, y: 210 }, t);
             } else {
               commitOp({ op: "retype", node_id: opts.nodeId, type: t }, function () {
                 localRetype(opts.nodeId, t);
@@ -1004,11 +1100,15 @@
       h.textContent = tx("setupTitle") + ": " + def.label;
       panel.appendChild(h);
       var fields = [
-        { k: "notes", label: tx("setupNotes") },
-        { k: "holds", label: tx("setupHolds") },
-        { k: "why", label: tx("setupWhy") },
-        { k: "region", label: tx("setupRegion") }
+        { k: "notes", label: tx("setupNotes"), maxLen: 500 },
+        { k: "holds", label: tx("setupHolds"), maxLen: 500 },
+        { k: "why", label: tx("setupWhy"), maxLen: 500 },
+        { k: "region", label: tx("setupRegion"), maxLen: 120 }
       ];
+      if (def.type === "thirdparty") {
+        fields.push({ k: "service", label: tx("setupService"), maxLen: 500 });
+        fields.push({ k: "data_shared", label: tx("setupDataShared"), maxLen: 500 });
+      }
       var inputs = {};
       fields.forEach(function (f) {
         var w = document.createElement("div");
@@ -1017,6 +1117,7 @@
         lab.textContent = f.label;
         var inp = document.createElement("input");
         inp.type = "text";
+        inp.maxLength = f.maxLen || 500;
         inp.value = (def.meta && def.meta[f.k]) || "";
         inp.setAttribute("data-setup-field", f.k);
         lab.appendChild(inp);
@@ -1234,12 +1335,12 @@
 
     if (delBtn) delBtn.addEventListener("click", function () {
       if (!selected || !nodes[selected]) { say(T.nothingSel || "Nothing selected."); return; }
-      var label = nodes[selected].label;
-      delete nodes[selected];
-      edges = edges.filter(function (e) { return e.a !== selected && e.b !== selected; });
+      var delId = selected;
+      var label = nodes[delId].label;
       selected = null;
-      markDirty();
-      redraw();
+      commitOp({ op: "remove_node", node_id: delId }, function () {
+        localRemove(delId);
+      });
       say((T.deleted || "Deleted") + ": " + label);
     });
 
@@ -1313,11 +1414,17 @@
     if (printBtn) printBtn.addEventListener("click", function () {
       if (!Object.keys(nodes).length) { say(T.nothingSel || "Nothing selected."); return; }
       var sheet = document.getElementById("builder-print-sheet");
+      if (!sheet) return;
       var inv = inventoryRows();
       var when = new Date().toLocaleString();
-      var html = "<h2>" + esc(T.printTitle || "Data map inventory") + "</h2>" +
-        '<p class="ps-meta">' + esc((T.printGenerated || "Generated client-side") + " · " + when) + "</p>";
-      sheet.innerHTML = html;
+      while (sheet.firstChild) sheet.removeChild(sheet.firstChild);
+      var titleEl = document.createElement("h2");
+      titleEl.textContent = T.printTitle || "Data map inventory";
+      sheet.appendChild(titleEl);
+      var metaEl = document.createElement("p");
+      metaEl.className = "ps-meta";
+      metaEl.textContent = (T.printGenerated || "Generated client-side") + " · " + when;
+      sheet.appendChild(metaEl);
       var clone = svg.cloneNode(true);
       clone.removeAttribute("id");
       clone.setAttribute("width", "640");
@@ -1325,13 +1432,28 @@
       clone.removeAttribute("tabindex");
       sheet.appendChild(clone);
       function table(caption, headers, rows) {
-        var h = "<h2>" + esc(caption) + "</h2><table><tr>" +
-          headers.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr>" +
-          rows.map(function (r) {
-            return "<tr>" + r.map(function (x) { return "<td>" + esc(x) + "</td>"; }).join("") + "</tr>";
-          }).join("") + "</table>";
         var d = document.createElement("div");
-        d.innerHTML = h;
+        var h2 = document.createElement("h2");
+        h2.textContent = caption;
+        d.appendChild(h2);
+        var tb = document.createElement("table");
+        var hr = document.createElement("tr");
+        headers.forEach(function (x) {
+          var th = document.createElement("th");
+          th.textContent = String(x == null ? "" : x);
+          hr.appendChild(th);
+        });
+        tb.appendChild(hr);
+        rows.forEach(function (r) {
+          var tr = document.createElement("tr");
+          r.forEach(function (x) {
+            var td = document.createElement("td");
+            td.textContent = String(x == null ? "" : x);
+            tr.appendChild(td);
+          });
+          tb.appendChild(tr);
+        });
+        d.appendChild(tb);
         return d;
       }
       sheet.appendChild(table((T.xlsNodes || "Nodes") + " (" + inv.nodeRows.length + ")", T.xlsNodeH || ["Label", "Type"], inv.nodeRows));
@@ -1350,7 +1472,7 @@
     /* Excel: genuine multi-sheet .xls via SpreadsheetML (opens in Excel,
        LibreOffice, Numbers). No libraries, no network, all client-side. */
     function xlsCell(v, style) {
-      v = String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      v = String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       return '<Cell' + (style ? ' ss:StyleID="' + style + '"' : "") + '><Data ss:Type="String">' + v + "</Data></Cell>";
     }
     function xlsSheet(name, headers, rows, leading) {
@@ -1412,10 +1534,16 @@
       r.onload = function () {
         try {
           var data = JSON.parse(r.result);
-          if (!data.nodes) throw new Error("bad file");
-          nodes = data.nodes; edges = data.edges || []; selected = null;
+          if (!data || !data.nodes || typeof data.nodes !== "object" || Array.isArray(data.nodes)) throw new Error("bad file");
+          var norm = dmNormalize(data);
+          nodes = norm.nodes; edges = norm.edges; selected = null;
           recentAdds = [];
-          seq = Object.keys(nodes).length;
+          var maxId = 0;
+          Object.keys(nodes).forEach(function (id) {
+            var m = /^n(\d+)$/.exec(id);
+            if (m) maxId = Math.max(maxId, parseInt(m[1], 10));
+          });
+          seq = Math.max(Object.keys(nodes).length, maxId);
           markDirty();
           redraw();
           say(T.loaded || "Checkpoint loaded.");
@@ -1439,7 +1567,7 @@
         nodes = norm.nodes;
         edges = norm.edges;
         selected = null;
-        recentAdds = [];
+        if (!internalResync) recentAdds = [];
         /* Keep hand-added node ids unique after an assistant run: continue
            the sequence past the highest numeric node suffix. */
         var max = 0;

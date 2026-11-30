@@ -275,6 +275,7 @@
 }
 
 .s1-root .s1-setupbox .s1-field input[type="text"],
+.s1-root .s1-setupbox .s1-field select,
 .s1-root .s1-addflowbox .s1-field input[type="text"],
 .s1-root .s1-addflowbox .s1-field select {
   width: 100%;
@@ -285,6 +286,8 @@
   border-radius: 0.35rem;
   min-height: 44px;
   font-size: 0.95rem;
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .s1-root .s1-fieldlabel {
@@ -645,3 +648,212 @@
 /* Inline wipe confirm (replaces window.confirm). */
 .s1-root .s1-wipebox { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.75rem 0; }
 .s1-root .s1-wipeask { font-size: 0.92rem; }
+
+/* Programmatic heading focus should not show a mouse-click focus ring. */
+.s1-root [tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Results map self-contained edge and label styles (works with or without
+   host-page ledger.css). */
+.s1-root .s1-resultmap .edge {
+  fill: none;
+  stroke: #0e6e64;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.s1-root .s1-resultmap .edge.contact { stroke: #0e6e64; }
+.s1-root .s1-resultmap .edge.payment { stroke: #b3401f; stroke-dasharray: 6 3; }
+.s1-root .s1-resultmap .edge.marketing { stroke: #6b21a8; stroke-dasharray: 2 4; }
+.s1-root .s1-resultmap .node-label {
+  font-size: 12px;
+  fill: #0f172a;
+  font-weight: 500;
+}
+
+/* Dark mode support for host sites using html.dark or [data-theme="dark"]. */
+html.dark .s1-root,
+[data-theme="dark"] .s1-root {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+html.dark .s1-root .s1-lede,
+html.dark .s1-root .s1-status,
+html.dark .s1-root .s1-reviewexplain,
+html.dark .s1-root .s1-reviewintro,
+html.dark .s1-root .s1-donelede,
+html.dark .s1-root .s1-removeask,
+html.dark .s1-root .s1-fieldlabel,
+html.dark .s1-root .s1-setupbox .s1-field label,
+html.dark .s1-root .s1-addflowbox .s1-field label,
+[data-theme="dark"] .s1-root .s1-lede,
+[data-theme="dark"] .s1-root .s1-status,
+[data-theme="dark"] .s1-root .s1-reviewexplain,
+[data-theme="dark"] .s1-root .s1-reviewintro,
+[data-theme="dark"] .s1-root .s1-donelede,
+[data-theme="dark"] .s1-root .s1-removeask,
+[data-theme="dark"] .s1-root .s1-fieldlabel,
+[data-theme="dark"] .s1-root .s1-setupbox .s1-field label,
+[data-theme="dark"] .s1-root .s1-addflowbox .s1-field label {
+  color: #cbd5e1;
+}
+html.dark .s1-root .s1-cardgroup-intro,
+html.dark .s1-root .s1-cardtype,
+html.dark .s1-root .s1-cardstatus,
+html.dark .s1-root .s1-modedesc,
+html.dark .s1-root .s1-reviewprogress,
+html.dark .s1-root .s1-addwhy,
+[data-theme="dark"] .s1-root .s1-cardgroup-intro,
+[data-theme="dark"] .s1-root .s1-cardtype,
+[data-theme="dark"] .s1-root .s1-cardstatus,
+[data-theme="dark"] .s1-root .s1-modedesc,
+[data-theme="dark"] .s1-root .s1-reviewprogress,
+[data-theme="dark"] .s1-root .s1-addwhy {
+  color: #94a3b8;
+}
+html.dark .s1-root .s1-cardstatus.confirmed,
+html.dark .s1-root .s1-step.s1-corrected,
+[data-theme="dark"] .s1-root .s1-cardstatus.confirmed,
+[data-theme="dark"] .s1-root .s1-step.s1-corrected {
+  color: #6ee7b7;
+}
+html.dark .s1-root .s1-trust,
+[data-theme="dark"] .s1-root .s1-trust {
+  background: #064e3b;
+  border-color: #10b981;
+  color: #ecfdf5;
+}
+html.dark .s1-root .s1-draftbadge,
+[data-theme="dark"] .s1-root .s1-draftbadge {
+  background: #78350f;
+  border-color: #f59e0b;
+  color: #fef3c7;
+}
+html.dark .s1-root .s1-flagbox,
+[data-theme="dark"] .s1-root .s1-flagbox {
+  background: #451a03;
+  border-color: #f59e0b;
+  color: #fef3c7;
+}
+html.dark .s1-root .s1-modebar,
+html.dark .s1-root .s1-viewtoggle,
+[data-theme="dark"] .s1-root .s1-modebar,
+[data-theme="dark"] .s1-root .s1-viewtoggle {
+  border-color: #334155;
+}
+html.dark .s1-root .s1-card,
+html.dark .s1-root .s1-steplog,
+html.dark .s1-root .s1-resulttable table,
+[data-theme="dark"] .s1-root .s1-card,
+[data-theme="dark"] .s1-root .s1-steplog,
+[data-theme="dark"] .s1-root .s1-resulttable table {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+html.dark .s1-root .s1-resulttable th,
+html.dark .s1-root .s1-resulttable td,
+[data-theme="dark"] .s1-root .s1-resulttable th,
+[data-theme="dark"] .s1-root .s1-resulttable td {
+  border-color: #334155;
+}
+html.dark .s1-root .s1-resulttable th,
+[data-theme="dark"] .s1-root .s1-resulttable th {
+  background: #0f172a;
+}
+html.dark .s1-root .s1-chip,
+html.dark .s1-root .s1-typechip,
+html.dark .s1-root .s1-catchip,
+html.dark .s1-root .s1-chipopt,
+html.dark .s1-root .s1-viewopt,
+html.dark .s1-root .s1-renamebox input[type="text"],
+html.dark .s1-root .s1-setupbox .s1-field input[type="text"],
+html.dark .s1-root .s1-setupbox .s1-field select,
+html.dark .s1-root .s1-addflowbox .s1-field input[type="text"],
+html.dark .s1-root .s1-addflowbox .s1-field select,
+[data-theme="dark"] .s1-root .s1-chip,
+[data-theme="dark"] .s1-root .s1-typechip,
+[data-theme="dark"] .s1-root .s1-catchip,
+[data-theme="dark"] .s1-root .s1-chipopt,
+[data-theme="dark"] .s1-root .s1-viewopt,
+[data-theme="dark"] .s1-root .s1-renamebox input[type="text"],
+[data-theme="dark"] .s1-root .s1-setupbox .s1-field input[type="text"],
+[data-theme="dark"] .s1-root .s1-setupbox .s1-field select,
+[data-theme="dark"] .s1-root .s1-addflowbox .s1-field input[type="text"],
+[data-theme="dark"] .s1-root .s1-addflowbox .s1-field select {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+html.dark .s1-root .s1-chip:has(input:checked),
+html.dark .s1-root .s1-typechip.s1-on,
+html.dark .s1-root .s1-catchip.s1-on,
+html.dark .s1-root .s1-chipopt.s1-on,
+html.dark .s1-root .s1-viewopt:has(input:checked),
+[data-theme="dark"] .s1-root .s1-chip:has(input:checked),
+[data-theme="dark"] .s1-root .s1-typechip.s1-on,
+[data-theme="dark"] .s1-root .s1-catchip.s1-on,
+[data-theme="dark"] .s1-root .s1-chipopt.s1-on,
+[data-theme="dark"] .s1-root .s1-viewopt:has(input:checked) {
+  background: #0e6e64;
+  color: #ffffff;
+  border-color: #14b8a6;
+}
+html.dark .s1-root .s1-resultmap,
+[data-theme="dark"] .s1-root .s1-resultmap {
+  background: #0b1220;
+  border-color: #334155;
+}
+html.dark .s1-root .s1-resultmap .shape,
+[data-theme="dark"] .s1-root .s1-resultmap .shape {
+  fill: #1e293b;
+  stroke: #e2e8f0;
+}
+html.dark .s1-root .s1-resultmap .node-label,
+[data-theme="dark"] .s1-root .s1-resultmap .node-label {
+  fill: #f1f5f9;
+  stroke: #0b1220;
+}
+html.dark .s1-root .s1-resultmap .edge.contact,
+[data-theme="dark"] .s1-root .s1-resultmap .edge.contact {
+  stroke: #2dd4bf;
+}
+html.dark .s1-root .s1-resultmap .s1-arrowhead.contact,
+[data-theme="dark"] .s1-root .s1-resultmap .s1-arrowhead.contact {
+  fill: #2dd4bf;
+}
+html.dark .s1-root .s1-resultmap .edge.payment,
+[data-theme="dark"] .s1-root .s1-resultmap .edge.payment {
+  stroke: #fb923c;
+}
+html.dark .s1-root .s1-resultmap .s1-arrowhead.payment,
+[data-theme="dark"] .s1-root .s1-resultmap .s1-arrowhead.payment {
+  fill: #fb923c;
+}
+html.dark .s1-root .s1-resultmap .edge.marketing,
+[data-theme="dark"] .s1-root .s1-resultmap .edge.marketing {
+  stroke: #c084fc;
+}
+html.dark .s1-root .s1-resultmap .s1-arrowhead.marketing,
+[data-theme="dark"] .s1-root .s1-resultmap .s1-arrowhead.marketing {
+  fill: #c084fc;
+}
+html.dark .s1-root .btn.secondary,
+[data-theme="dark"] .s1-root .btn.secondary {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+html.dark .s1-root .btn.secondary:hover,
+[data-theme="dark"] .s1-root .btn.secondary:hover {
+  border-color: #2dd4bf;
+  color: #ffffff;
+}
+html.dark .s1-root .s1-fielderr,
+html.dark .s1-root .s1-modenote,
+[data-theme="dark"] .s1-root .s1-fielderr,
+[data-theme="dark"] .s1-root .s1-modenote {
+  color: #fca5a5;
+}
+

@@ -1100,6 +1100,57 @@ function sheetsToState(sheets) {
       edges.push({ a, b, cat: mapCategoryDisplay(r[2] || "") });
     }
   }
+  const META_LABEL_TO_KEY = {
+    "type": "sys_kind",
+    "holds": "holds",
+    "contient": "holds",
+    "region": "region",
+    "collects via": "collect_how",
+    "collecte via": "collect_how",
+    "notes": "notes",
+    "service": "service",
+    "data sent": "data_shared",
+    "donnees transmises": "data_shared",
+    "why": "why",
+    "pourquoi": "why",
+  };
+  const detailsSheet = sheets.find((s) => displayKey(s.name) === "details");
+  if (detailsSheet) {
+    let dataStart = 0;
+    for (let i = 0; i < detailsSheet.rows.length; i++) {
+      const keys = detailsSheet.rows[i].map(displayKey);
+      if (keys.includes("ref") && keys.includes("details")) { dataStart = i + 1; break; }
+    }
+    for (let i = dataStart; i < detailsSheet.rows.length; i++) {
+      const r = detailsSheet.rows[i];
+      if (!r || r.every((c) => String(c).trim() === "")) continue;
+      const ref = String(r[0] || "").trim();
+      const artifact = String(r[1] || "").trim();
+      const raw = String(r[2] || "").trim();
+      if (!raw) continue;
+      const meta = {};
+      for (const seg of raw.split(/\s*;\s*/)) {
+        const ci = seg.indexOf(":");
+        if (ci <= 0) continue;
+        const k = META_LABEL_TO_KEY[displayKey(seg.slice(0, ci))];
+        const v = seg.slice(ci + 1).trim();
+        if (k && v) meta[k] = v;
+      }
+      if (!Object.keys(meta).length) continue;
+      if (ref.startsWith("node:")) {
+        const id = idByLabel.get(artifact) || (nodes[ref.slice(5)] ? ref.slice(5) : null);
+        if (id && nodes[id]) nodes[id].meta = meta;
+      } else if (ref.startsWith("edge:")) {
+        const parts = artifact.split(" -> ");
+        if (parts.length === 2) {
+          const a = idByLabel.get(parts[0]);
+          const b = idByLabel.get(parts[1]);
+          const edge = edges.find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+          if (edge) edge.meta = meta;
+        }
+      }
+    }
+  }
   return { nodes, edges, seq: Object.keys(nodes).length };
 }
 

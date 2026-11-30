@@ -179,5 +179,72 @@ function freshEx() {
   check(!EN_WORDS.test(fr2), "no English-only words in a second FR summary");
 })();
 
+/* add_node with custom (x, y) placement */
+(function () {
+  var ex = freshEx();
+  ex._nodes = { n1: { type: "collection", x: 80, y: 80, label: "Form" } };
+  var res = ex.applyCorrection({ op: "add_node", type: "system", label: "CRM", x: 250.4, y: 190.6 });
+  check(res.after.x === 250 && res.after.y === 191, "add_node honors valid custom x/y");
+  var res2 = ex.applyCorrection({ op: "add_node", type: "system", label: "ERP", x: 9999, y: -5 });
+  check(res2.after.x >= 40 && res2.after.x <= 600 && res2.after.y >= 40 && res2.after.y <= 380,
+    "add_node clamps/falls back for out-of-range x/y");
+})();
+
+/* reconnect preserves edge meta and moves endpoints without leaving orphans */
+(function () {
+  var ex = freshEx();
+  ex._nodes = {
+    n1: { type: "collection", x: 80, y: 80, label: "Form" },
+    n2: { type: "system", x: 240, y: 80, label: "CRM" },
+    n3: { type: "thirdparty", x: 420, y: 80, label: "Stripe" }
+  };
+  ex._edges = [
+    { a: "n1", b: "n2", cat: "contact", meta: { why: "onboarding" } },
+    { a: "n2", b: "n3", cat: "payment", meta: { why: "billing" } }
+  ];
+  /* Category-only update keeps meta intact */
+  ex.applyCorrection({ op: "reconnect", a: "n1", b: "n2", cat: "marketing" });
+  check(ex._edges.length === 2, "category-only reconnect keeps edge count");
+  var movedCat = ex._edges.filter(function (e) { return e.a === "n1" && e.b === "n2"; })[0];
+  check(movedCat && movedCat.cat === "marketing" && movedCat.meta && movedCat.meta.why === "onboarding",
+    "category-only reconnect preserves edge meta");
+  /* Endpoint move with old_a/old_b replaces old edge and preserves meta */
+  ex.applyCorrection({ op: "reconnect", old_a: "n1", old_b: "n2", a: "n1", b: "n3", cat: "payment" });
+  check(ex._edges.length === 2, "endpoint move does not create orphan duplicate edge");
+  var oldGone = ex._edges.every(function (e) { return !(e.a === "n1" && e.b === "n2"); });
+  var movedEnd = ex._edges.filter(function (e) { return e.a === "n1" && e.b === "n3"; })[0];
+  check(oldGone && movedEnd && movedEnd.cat === "payment" && movedEnd.meta && movedEnd.meta.why === "onboarding",
+    "endpoint move replaces old edge and preserves meta");
+  /* Moving onto an already-connected pair is rejected */
+  throwsRe(function () {
+    ex.applyCorrection({ op: "reconnect", old_a: "n1", old_b: "n3", a: "n2", b: "n3", cat: "contact" });
+  }, /already connected/, "endpoint move rejects clobbering an existing edge");
+})();
+
+/* Details sheet round-trip through spreadsheetml-parser.sheetsToState */
+(function () {
+  var P = require(path.join(__dirname, "..", "..", "web", "import", "engine", "spreadsheetml-parser.js"));
+  var st = {
+    nodes: {
+      n1: { label: "Web form", type: "collection", x: 80, y: 80, meta: { collect_how: "online", notes: "public" } },
+      n2: { label: "CRM", type: "system", x: 300, y: 80, meta: { holds: "leads", region: "Quebec" } }
+    },
+    edges: [{ a: "n1", b: "n2", cat: "contact", meta: { why: "signup" } }]
+  };
+  var cl = [
+    { ref: "node:n1", kind: "node", label: "Web form", detail: { type: "collection", x: 80, y: 80, meta: st.nodes.n1.meta }, status: "confirmed" },
+    { ref: "node:n2", kind: "node", label: "CRM", detail: { type: "system", x: 300, y: 80, meta: st.nodes.n2.meta }, status: "confirmed" },
+    { ref: "edge:n1->n2", kind: "edge", label: "Web form -> CRM", detail: { cat: "contact", meta: st.edges[0].meta }, status: "confirmed" }
+  ];
+  var xml = E.buildDraftWorkbook(st, cl, [], "en");
+  var restored = P.sheetsToState(P.parseSpreadsheetML(xml));
+  check(restored.nodes.n1.meta && restored.nodes.n1.meta.collect_how === "online" && restored.nodes.n1.meta.notes === "public",
+    "sheetsToState restores node Details metadata");
+  check(restored.nodes.n2.meta && restored.nodes.n2.meta.holds === "leads" && restored.nodes.n2.meta.region === "Quebec",
+    "sheetsToState restores second node Details metadata");
+  check(restored.edges[0].meta && restored.edges[0].meta.why === "signup",
+    "sheetsToState restores edge Details metadata");
+})();
+
 console.log("\n" + passed + " passed, " + failed + " failed");
 process.exit(failed ? 1 : 0);

@@ -11,8 +11,8 @@ Every auto-placed node gets a one-tap confirm or fix. Every output is a **draft 
 
 **Live tools**
 
-- English: https://movahedi.ca/tools/data-mapping-guide/assistant/
-- French: https://movahedi.ca/fr/outils/guide-cartographie-donnees/assistant/
+- English: https://movahedi.ca/tools/data-mapping-guide/
+- French: https://movahedi.ca/fr/outils/guide-cartographie-donnees/
 
 **License:** MIT · **Status:** in-browser executor shipped (Phase 6); MCP visibility stack in progress (Phase 7)
 
@@ -94,8 +94,8 @@ No npm dependencies are required for the MCP package (`mcp/package.json` lists n
 
 Open the live assistant and answer the four intake questions:
 
-- EN: https://movahedi.ca/tools/data-mapping-guide/assistant/
-- FR: https://movahedi.ca/fr/outils/guide-cartographie-donnees/assistant/
+- EN: https://movahedi.ca/tools/data-mapping-guide/
+- FR: https://movahedi.ca/fr/outils/guide-cartographie-donnees/
 
 The canvas builds live with a narrating step log. Confirm or fix each auto-placed node. Download the draft Excel inventory when ready. Use “wipe” to clear the session.
 
@@ -339,8 +339,8 @@ MIT License. Copyright (c) 2026 Mohammad Movahedi. See [LICENSE](LICENSE).
 |----------|------|
 | Source | https://github.com/movahedi-ca/AI-data-map |
 | Issues | https://github.com/movahedi-ca/AI-data-map/issues |
-| Live tool (EN) | https://movahedi.ca/tools/data-mapping-guide/assistant/ |
-| Live tool (FR) | https://movahedi.ca/fr/outils/guide-cartographie-donnees/assistant/ |
+| Live tool (EN) | https://movahedi.ca/tools/data-mapping-guide/ |
+| Live tool (FR) | https://movahedi.ca/fr/outils/guide-cartographie-donnees/ |
 | Model card / weights | https://huggingface.co/movahedi-ca/s1-workflow-tiny |
 | Teacher dataset | https://huggingface.co/movahedi-ca/ai-data-map-teacher |
 | Executor API | [web/executor/EXECUTOR-API.md](web/executor/EXECUTOR-API.md) |

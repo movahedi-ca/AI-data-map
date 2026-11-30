@@ -274,8 +274,13 @@ X.hooks.start(recipe("hk2", [{ intent: "add_node", params: nodeParams("n1") }]))
 X.hooks.controller.executor().apply("add_node", nodeParams("n1"));
 X.hooks.controller.executor().apply("flag_for_review",
   { reason: "r", item_index: 0 });
+X.hooks.controller._done = true;
 check(X.hooks.clearFlagAndContinue().cleared === 1,
   "hooks.clearFlagAndContinue clears the flag");
+check(X.hooks.controller._done === false,
+  "hooks.clearFlagAndContinue resets controller._done so stepping can resume");
+check(typeof X.executeMappingWorkflow === "function",
+  "executor exports default executeMappingWorkflow page seam");
 var rc = X.hooks.recordConfirmation("n1", "human ok");
 check(rc.node_id === "n1", "hooks.recordConfirmation records");
 var corr = X.hooks.applyCorrection({ op: "relabel", node_id: "n1", label: "Z" });

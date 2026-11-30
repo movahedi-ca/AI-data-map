@@ -144,35 +144,73 @@
 .edge.marketing { stroke-dasharray: 2 4; }
 
 /* ---------- night ledger (dark mode), mirrors ledger.css ---------- */
-html.dark .dm #builder-canvas {
+html.dark #builder-canvas,
+[data-theme="dark"] #builder-canvas {
   background:
     repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(236, 226, 204, 0.07) 24px),
     repeating-linear-gradient(90deg, transparent, transparent 23px, rgba(236, 226, 204, 0.07) 24px),
-    var(--paper);
-  border-color: var(--line-dark);
+    var(--paper, #0b1220);
+  border-color: var(--line-dark, #334155);
 }
-html.dark .dm #canvas-wrap:fullscreen,
-html.dark .dm .cv-pseudo-full {
+html.dark #canvas-wrap:fullscreen,
+html.dark .cv-pseudo-full,
+[data-theme="dark"] #canvas-wrap:fullscreen,
+[data-theme="dark"] .cv-pseudo-full {
   background:
     repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(236, 226, 204, 0.07) 24px),
     repeating-linear-gradient(90deg, transparent, transparent 23px, rgba(236, 226, 204, 0.07) 24px),
-    var(--paper);
+    var(--paper, #0b1220);
 }
-html.dark .dm #cv-toolbar button {
-  background: var(--card);
-  color: var(--ink);
-  border-color: var(--line-dark);
+html.dark #cv-toolbar button,
+[data-theme="dark"] #cv-toolbar button {
+  background: var(--card, #1e293b);
+  color: var(--ink, #f1f5f9);
+  border-color: var(--line-dark, #475569);
 }
-html.dark .dm #cv-toolbar button:hover {
-  color: var(--teal-dark);
-  border-color: var(--teal);
+html.dark #cv-toolbar button:hover,
+[data-theme="dark"] #cv-toolbar button:hover {
+  color: var(--teal-dark, #5eead4);
+  border-color: var(--teal, #14b8a6);
 }
-html.dark .dm .node:focus-visible .shape { stroke: var(--teal); }
-html.dark .dm .node.selected .shape {
-  stroke: var(--teal-dark);
-  fill: var(--teal-wash);
+html.dark #builder-canvas .node .shape,
+[data-theme="dark"] #builder-canvas .node .shape {
+  fill: var(--card, #1e293b);
+  stroke: var(--ink, #e2e8f0);
 }
-/* --paper is redefined inside .dm, so the label halo follows automatically. */
+html.dark #builder-canvas .node-label,
+[data-theme="dark"] #builder-canvas .node-label {
+  fill: var(--ink, #f1f5f9);
+  stroke: var(--paper, #0b1220);
+}
+html.dark .node:focus-visible .shape,
+[data-theme="dark"] .node:focus-visible .shape { stroke: var(--teal, #14b8a6); }
+html.dark .node.selected .shape,
+[data-theme="dark"] .node.selected .shape {
+  stroke: var(--teal-dark, #2dd4bf);
+  fill: var(--teal-wash, #134e4a);
+}
+html.dark .cv-demo,
+[data-theme="dark"] .cv-demo {
+  background: #020617;
+  color: #f1f5f9;
+}
+html.dark .cv-section,
+[data-theme="dark"] .cv-section {
+  background: #0f172a;
+  border-color: #334155;
+}
+html.dark .cv-lede,
+html.dark #cv-status,
+[data-theme="dark"] .cv-lede,
+[data-theme="dark"] #cv-status {
+  color: #94a3b8;
+}
+html.dark .cv-demo .btn.secondary,
+[data-theme="dark"] .cv-demo .btn.secondary {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #475569;
+}
 
 /* ---------- small screens: toolbar must not cover the map ---------- */
 @media (max-width: 480px) {

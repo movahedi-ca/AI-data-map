@@ -27,6 +27,9 @@
   } else {
     root.S1Executor = api;
     root.__s1executor = api.hooks;
+    if (typeof root.execute_mapping_workflow !== "function") {
+      root.execute_mapping_workflow = api.executeMappingWorkflow;
+    }
   }
 })(typeof self !== "undefined" ? self : this, function (ST, U, M, A, N) {
   "use strict";
@@ -140,7 +143,10 @@
       });
       if (outNames.indexOf("menu_scores") === -1) throw new Error("model output \"menu_scores\" missing.");
       return { modelUrl: _modelUrl, inputNames: inNames, outputNames: outNames };
-    })();
+    })().catch(function (err) {
+      _ortReady = null;
+      throw err;
+    });
     return _ortReady;
   }
 
@@ -529,7 +535,9 @@
     clearFlagAndContinue: function () {
       var ex = controller.executor();
       if (!ex) throw new Error("no session started.");
-      return ex.clearFlagsOutOfBand();
+      var r = ex.clearFlagsOutOfBand();
+      controller._done = false;
+      return r;
     },
     recordConfirmation: function (node_id, note) {
       var ex = controller.executor();
@@ -562,12 +570,93 @@
     MODEL_SHA256: MODEL_SHA256
   };
 
+  /* Default page seam window.execute_mapping_workflow(recipe, opts).
+     Runs ready -> start -> stepOnce loop through this executor so both
+     intake modes work out of the box when no separate workflow.js is loaded. */
+  async function executeMappingWorkflow(recipe, opts) {
+    opts = opts || {};
+    var lang = (opts.lang === "fr") ? "fr" : "en";
+    var paceMs = (typeof opts.paceMs === "number" && opts.paceMs > 0) ? opts.paceMs : 0;
+    var maxSteps = (typeof opts.maxSteps === "number" && opts.maxSteps > 0) ? opts.maxSteps : MAX_STEPS;
+    var isCurrent = typeof opts.isCurrent === "function" ? opts.isCurrent : function () { return true; };
+    var shouldStop = typeof opts.shouldStop === "function" ? opts.shouldStop : function () { return false; };
+
+    hooks.setLang(lang);
+    try {
+      await hooks.ready();
+    } catch (err) {
+      if (typeof opts.onError === "function") opts.onError(err, "ready");
+      throw err;
+    }
+    if (!isCurrent()) return { abandoned: true };
+
+    var ticket;
+    try {
+      ticket = hooks.start(recipe);
+    } catch (err) {
+      if (typeof opts.onError === "function") opts.onError(err, "start");
+      throw err;
+    }
+    if (!isCurrent()) return { abandoned: true };
+    if (typeof opts.onTicket === "function") await opts.onTicket(ticket);
+
+    var steps = 0;
+    while (steps < maxSteps) {
+      if (!isCurrent()) return { abandoned: true };
+      if (shouldStop()) {
+        var ab = hooks.abort(CANNED[lang].abort, lang);
+        var abState = hooks.state() || {};
+        abState.aborted = true;
+        abState.abort = {
+          reason: (ab && ab.action_record && ab.action_record.params && ab.action_record.params.reason) || CANNED[lang].abort
+        };
+        return abState;
+      }
+      var step;
+      try {
+        step = await hooks.stepOnce();
+      } catch (err) {
+        if (typeof opts.onError === "function") opts.onError(err, "step");
+        throw err;
+      }
+      steps++;
+      if (!isCurrent()) return { abandoned: true };
+      if (typeof opts.onStep === "function") await opts.onStep(step);
+      if (step.terminal === "flag_open") {
+        if (typeof opts.onFlag === "function") {
+          await opts.onFlag(step);
+          if (!isCurrent()) return { abandoned: true };
+          var stAfterFlag = hooks.state();
+          if (stAfterFlag && !stAfterFlag.flag_open && !stAfterFlag.terminated) {
+            continue;
+          }
+        }
+        break;
+      }
+      if (step.terminal === "aborted") {
+        var termState = hooks.state() || {};
+        termState.aborted = true;
+        termState.abort = {
+          reason: (step.params && step.params.reason) || termState.abort_reason || CANNED[lang].abort
+        };
+        return termState;
+      }
+      if (step.terminal === "complete") break;
+      if (paceMs > 0) {
+        await new Promise(function (resolve) { setTimeout(resolve, paceMs); });
+      }
+    }
+    if (!isCurrent()) return { abandoned: true };
+    return hooks.state();
+  }
+
   return {
     Controller: Controller,
     ready: ready,
     hooks: hooks,
     controller: controller,
     serializeStep: serializeStep,
+    executeMappingWorkflow: executeMappingWorkflow,
     vendorUrl: vendorUrl,
     CANNED: CANNED
   };

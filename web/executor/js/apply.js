@@ -725,7 +725,9 @@
           if (n > maxN) maxN = n;
         });
         var nid = "n" + (maxN + 1);
-        var spot = this._freeSpot();
+        var hasSpot = typeof op.x === "number" && isFinite(op.x) && op.x >= 40 && op.x <= 600 &&
+                      typeof op.y === "number" && isFinite(op.y) && op.y >= 40 && op.y <= 380;
+        var spot = hasSpot ? { x: Math.round(op.x), y: Math.round(op.y) } : this._freeSpot();
         this._nodes[nid] = { type: op.type, x: spot.x, y: spot.y, label: op.label };
         after = { node_id: nid, type: op.type, label: op.label, x: spot.x, y: spot.y };
         break;
@@ -837,14 +839,35 @@
         if (U.EDGE_CATS.indexOf(op.cat) === -1) {
           throw new Error("reconnect rejected: unknown edge category \"" + op.cat + "\".");
         }
-        var idx = -1;
+        var targetIdx = -1;
         for (var i = 0; i < this._edges.length; i++) {
           var e = this._edges[i];
-          if ((e.a === op.a && e.b === op.b) || (e.a === op.b && e.b === op.a)) { idx = i; break; }
+          if ((e.a === op.a && e.b === op.b) || (e.a === op.b && e.b === op.a)) { targetIdx = i; break; }
         }
-        before = idx >= 0 ? U.deepCopy(this._edges[idx]) : null;
+        var idx = targetIdx;
+        if (op.old_a !== undefined && op.old_b !== undefined) {
+          var oldIdx = -1;
+          for (var oi = 0; oi < this._edges.length; oi++) {
+            var oe = this._edges[oi];
+            if ((oe.a === op.old_a && oe.b === op.old_b) || (oe.a === op.old_b && oe.b === op.old_a)) {
+              oldIdx = oi;
+              break;
+            }
+          }
+          if (oldIdx < 0) throw new Error("reconnect rejected: no such edge.");
+          if (targetIdx >= 0 && targetIdx !== oldIdx) {
+            throw new Error("reconnect rejected: " + op.a + " and " + op.b + " are already connected.");
+          }
+          idx = oldIdx;
+        }
+        var existing = idx >= 0 ? this._edges[idx] : null;
+        before = existing ? U.deepCopy(existing) : null;
+        var prevMeta = existing && existing.meta && Object.keys(existing.meta).length > 0
+          ? U.deepCopy(existing.meta) : null;
         if (idx >= 0) this._edges.splice(idx, 1);
-        this._edges.push({ a: op.a, b: op.b, cat: op.cat });
+        var nextEdge = { a: op.a, b: op.b, cat: op.cat };
+        if (prevMeta) nextEdge.meta = prevMeta;
+        this._edges.push(nextEdge);
         after = { a: op.a, b: op.b, cat: op.cat };
         break;
       }

@@ -179,3 +179,66 @@
     max-width: 10rem;
   }
 }
+
+/* Dark mode support for host sites using html.dark or [data-theme="dark"]. */
+html.dark .builder-import,
+[data-theme="dark"] .builder-import {
+  border-top-color: #334155;
+  color: #f1f5f9;
+}
+html.dark .builder-import .imp-note,
+[data-theme="dark"] .builder-import .imp-note {
+  color: #94a3b8;
+}
+html.dark .imp-drop,
+[data-theme="dark"] .imp-drop {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+html.dark .imp-drop.imp-over,
+[data-theme="dark"] .imp-drop.imp-over {
+  background: #0f172a;
+  border-color: #14b8a6;
+}
+html.dark .imp-table th,
+html.dark .imp-table td,
+[data-theme="dark"] .imp-table th,
+[data-theme="dark"] .imp-table td {
+  border-color: #334155;
+}
+html.dark .imp-table th,
+[data-theme="dark"] .imp-table th {
+  background: #1e293b;
+}
+html.dark .builder-import select,
+[data-theme="dark"] .builder-import select {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+html.dark .imp-flag-error td,
+[data-theme="dark"] .imp-flag-error td {
+  background: #450a0a;
+  border-left-color: #ef4444;
+  color: #fecaca;
+}
+html.dark .imp-flag-warning td,
+[data-theme="dark"] .imp-flag-warning td {
+  background: #451a03;
+  border-left-color: #f59e0b;
+  color: #fef3c7;
+}
+html.dark .imp-badge-suggested,
+[data-theme="dark"] .imp-badge-suggested {
+  background: #1e3a8a;
+  color: #dbeafe;
+  border-color: #93c5fd;
+}
+html.dark .imp-badge-file,
+[data-theme="dark"] .imp-badge-file {
+  background: #064e3b;
+  color: #d1fae5;
+  border-color: #34d399;
+}
+

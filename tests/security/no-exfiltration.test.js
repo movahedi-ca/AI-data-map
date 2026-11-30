@@ -179,7 +179,7 @@ function main() {
   ok(Tmpl.CHIPS.length === 4, "templates CHIPS load");
   ok(Tmpl.authoredTemplates().length > 0, "authored templates load");
   Narr.narrate("add_node", { type: "system" }, null, { label: "CRM" });
-  Narr.reviewPrompt("node", { label: "CRM", type: "system" }, "en");
+  Narr.reviewCardText("node", { label: "CRM", type: "system" }, "en");
   Rev.deriveChecklist({ _nodes: { n1: { type: "system", x: 100, y: 100, label: "CRM" } }, _edges: [], _annotations: [], _items: [] });
   I18n.strings("en"); I18n.strings("fr");
   Exp.buildDraftWorkbook(

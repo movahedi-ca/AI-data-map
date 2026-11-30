@@ -89,8 +89,11 @@ check(N.narrate("undo_last", {}, { undone_action: "add_node" }, { detail: "d" })
 check(/Vérifications lancées/.test(
   N.narrate("run_check", { checks: ["a"] }, { report: { a: { pass: true } } }, {}).fr),
   "FR run_check wording");
-check(N.narrate("export", {}, null, {}).fr === "Inventaire Excel téléchargé.",
+check(N.narrate("export", {}, null, {}).fr ===
+  "Étape d'exportation terminée. Téléchargez le fichier Excel depuis l'écran des résultats.",
   "FR export wording");
+check(N.narrate("add_node", { type: "thirdparty" }, null, { label: "Stripe" }).en ===
+  "Added Stripe as a third party node.", "EN thirdparty display wording (no raw enum)");
 check(N.narrate("confirm_node", {}, null, { label: "CRM" }).fr === "« CRM » confirmé.",
   "FR confirm wording");
 
@@ -120,12 +123,17 @@ var retCard = N.reviewCardText("retention", { label: "CRM", min: 2, max: 7 }, "e
 check(!LEFTOVER.test(retCard.group + retCard.name + retCard.typeLine),
   "reviewCardText retention EN has no placeholder");
 
+var frTmplCard = N.reviewCardText("node", { label: "Client intake form", type: "collection" }, "fr");
+check(frTmplCard.name === "Formulaire d’admission client",
+  "FR reviewCardText localizes template labels");
+
 /* ---- correctionConfirm ---- */
 [
   ["retype", { label: "CRM", type: "system" }],
   ["relabel", { label: "CRM" }],
   ["move", {}],
   ["reconnect", { b_label: "Site" }],
+  ["verify_only", { label: "CRM" }],
   ["bogus-kind", {}]
 ].forEach(function (c) {
   var en = N.correctionConfirm(c[0], c[1], "en");
@@ -137,6 +145,10 @@ check(!LEFTOVER.test(retCard.group + retCard.name + retCard.typeLine),
 });
 check(N.correctionConfirm("relabel", { label: "CRM" }, "fr") ===
   "Corrigé : nommer « CRM ».", "FR relabel wording");
+check(N.correctionConfirm("verify_only", { label: "CRM" }, "en") ===
+  "Marked CRM as verify-only.", "EN verify_only wording");
+check(N.correctionConfirm("verify_only", { label: "CRM" }, "fr") ===
+  "« CRM » marqué à vérifier.", "FR verify_only wording");
 
 /* ---- i18n key-set equality: FR must not miss keys vs EN ---- */
 function keySet(o) { return Object.keys(o).sort(); }
